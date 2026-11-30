@@ -36,9 +36,25 @@ Shell commands also need your approval, except `pytest`, `git status`, `git diff
 python session_runner_demo/run_agent.py
 ```
 
+`runner_chatbot_demo/` builds a full chat app on the same idea, with history that survives restarts:
+
+- **`chat_service.py`** drives `chatbot_agent` (Gemini `gemini-3.5-flash`) through a `Runner` backed by a `DatabaseSessionService`, which stores every session in `runner_chatbot_demo/sessions.db` (SQLite, not committed). It has async functions to create, list, read and delete chats and to send a message. Each chat's title is the start of its first message.
+- **`app.py`** is a FastAPI server on http://127.0.0.1:8080 that exposes those functions as a REST API under `/api/sessions`. It uses one fixed user (`local_user`); there is no login.
+- **`frontend/`** is a React + Vite UI. Saved chats are listed in a sidebar, where you can open or delete them (deleting asks for confirmation). Replies are rendered as Markdown, including tables and LaTeX math such as `$\rightarrow$`, with KaTeX. The theme follows your system's light or dark mode.
+
+Run the backend and the frontend in two terminals, then open http://localhost:5173 (Vite forwards `/api` calls to the backend):
+
+```bash
+python runner_chatbot_demo/app.py
+
+cd runner_chatbot_demo/frontend
+npm install        # first time only
+npm run dev
+```
+
 ## Setup
 
-Requires Python 3.13 (the version this was built and tested with). `mcp_agent` and `coding_agent` also need [Node.js](https://nodejs.org/) so that `npx` is available; the first run downloads the filesystem server from npm.
+Requires Python 3.13 (the version this was built and tested with). `mcp_agent` and `coding_agent` also need [Node.js](https://nodejs.org/) so that `npx` is available; the first run downloads the filesystem server from npm. `runner_chatbot_demo`'s frontend needs Node.js too.
 
 ```bash
 python -m venv .venv
@@ -47,6 +63,12 @@ python -m venv .venv
 # source .venv/bin/activate         # macOS / Linux
 
 pip install -r requirements.txt
+```
+
+On Windows with Smart App Control on, SQLAlchemy's compiled modules are blocked (`ImportError: DLL load failed ... An Application Control policy has blocked this file`), which breaks `runner_chatbot_demo`. Reinstall SQLAlchemy as pure Python (Git Bash syntax):
+
+```bash
+DISABLE_SQLALCHEMY_CEXT=1 python -m pip install --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy==2.1.9
 ```
 
 Each agent reads its API keys from its own `.env` file. Copy the example in each agent folder you want to run and fill in your keys:
@@ -59,7 +81,7 @@ cp tavily_search_agent/.env.example tavily_search_agent/.env
 |---|---|---|
 | `GROQ_API_KEY` | all Groq agents | https://console.groq.com/keys |
 | `TAVILY_API_KEY` | `tavily_search_agent`, `combined_agent` | https://app.tavily.com |
-| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `session_runner_demo` | https://aistudio.google.com/apikey |
+| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `session_runner_demo`, `runner_chatbot_demo` | https://aistudio.google.com/apikey |
 | `GITHUB_PAT` (optional) | `coding_agent` | https://github.com/settings/tokens |
 
 Google Search and Gemini calls are billed to your Google AI Studio account. If they fail with `402 RESOURCE_EXHAUSTED`, the account's prepaid credits have run out.
