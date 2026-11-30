@@ -21,6 +21,12 @@ Windows Smart App Control is on for this machine and blocks unsigned native exte
 
 Smart App Control also blocks `.venv\Scripts\adk.exe` ("blocked by your organization's Device Guard policy"). It is an unsigned launcher pip generates at install time, and it can go from allowed to blocked once Microsoft's cached cloud-reputation verdict expires. Invoke the CLI through the signed `python.exe` instead: `python -m google.adk.cli <command>` runs the same code. The same applies to other pip-generated `.exe` launchers in `.venv\Scripts`.
 
+Smart App Control also blocks SQLAlchemy's compiled modules (`ImportError: DLL load failed while importing _immutabledict_cy`), which `DatabaseSessionService` (from `google-adk[db]`) needs. SQLAlchemy 2.1 ignores `DISABLE_SQLALCHEMY_CEXT_RUNTIME`, so after `pip install -r requirements.txt`, reinstall it as pure Python (Git Bash syntax):
+
+```bash
+DISABLE_SQLALCHEMY_CEXT=1 python -m pip install --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy==2.1.9
+```
+
 Windows has no system time-zone database, so `zoneinfo` (used by `world_clock_agent`) needs the `tzdata` package installed in `.venv`. Without it every `ZoneInfo(...)` raises `ZoneInfoNotFoundError`.
 
 ## Running agents
