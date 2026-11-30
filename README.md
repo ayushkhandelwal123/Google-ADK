@@ -28,6 +28,14 @@ Shell commands also need your approval, except `pytest`, `git status`, `git diff
 
 `structured_output_agent` shows how to get typed output from a model. It passes a Pydantic model (`SupportTicket`) as the agent's `output_schema`, so the model must reply with JSON matching it, and ADK validates the reply. `output_key="ticket"` also saves the result to session state for other agents or code to read. The `Field(description=...)` text on each field is sent to the model, so it guides the answer as much as the types do.
 
+## Demos
+
+`session_runner_demo/` runs an agent from your own Python script instead of `adk run` or `adk web`. `run_agent.py` connects `session_agent` (a plain Gemini `gemini-3.5-flash` assistant) to a `Runner` backed by an `InMemorySessionService`, then holds two conversations. In the first, the agent remembers a name it was told earlier in the same session; in the second, a new session, it doesn't know the name, because each session keeps its own history. Sessions live in memory, so they are lost when the script ends.
+
+```bash
+python session_runner_demo/run_agent.py
+```
+
 ## Setup
 
 Requires Python 3.13 (the version this was built and tested with). `mcp_agent` and `coding_agent` also need [Node.js](https://nodejs.org/) so that `npx` is available; the first run downloads the filesystem server from npm.
@@ -51,7 +59,7 @@ cp tavily_search_agent/.env.example tavily_search_agent/.env
 |---|---|---|
 | `GROQ_API_KEY` | all Groq agents | https://console.groq.com/keys |
 | `TAVILY_API_KEY` | `tavily_search_agent`, `combined_agent` | https://app.tavily.com |
-| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent` | https://aistudio.google.com/apikey |
+| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `session_runner_demo` | https://aistudio.google.com/apikey |
 | `GITHUB_PAT` (optional) | `coding_agent` | https://github.com/settings/tokens |
 
 Google Search and Gemini calls are billed to your Google AI Studio account. If they fail with `402 RESOURCE_EXHAUSTED`, the account's prepaid credits have run out.
@@ -66,6 +74,8 @@ adk web                  # browser UI with every agent in a dropdown
 ```
 
 On Windows, if piping input into `adk run` crashes with `UnicodeEncodeError`, set `PYTHONIOENCODING=utf-8` first.
+
+If Windows blocks `adk.exe` (Smart App Control reports it as "blocked by your organization's Device Guard policy"), run the same CLI through Python instead: `python -m google.adk.cli run combined_agent`, `python -m google.adk.cli web`, and so on.
 
 ## Adding an agent
 
