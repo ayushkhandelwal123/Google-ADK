@@ -19,22 +19,25 @@ Each agent reads credentials from its own `.env` (`GOOGLE_API_KEY`, `GROQ_API_KE
 
 Windows Smart App Control is on for this machine and blocks unsigned native extensions. `xxhash` (pulled in by `langchain-core` → `langsmith`) is blocked, so **LangChain tools cannot be used**. Write tools as plain Python functions instead (see `tavily_search_agent/agent.py`, which calls Tavily's REST API with `httpx`).
 
+Smart App Control also blocks `.venv\Scripts\adk.exe` ("blocked by your organization's Device Guard policy"). It is an unsigned launcher pip generates at install time, and it can go from allowed to blocked once Microsoft's cached cloud-reputation verdict expires. Invoke the CLI through the signed `python.exe` instead: `python -m google.adk.cli <command>` runs the same code. The same applies to other pip-generated `.exe` launchers in `.venv\Scripts`.
+
 Windows has no system time-zone database, so `zoneinfo` (used by `world_clock_agent`) needs the `tzdata` package installed in `.venv`. Without it every `ZoneInfo(...)` raises `ZoneInfoNotFoundError`.
 
 ## Running agents
 
-Run ADK CLI commands from the workspace root (`d:\AI\Google-ADK`), passing the agent directory name:
+Run ADK CLI commands from the workspace root (`d:\AI\Google-ADK`), passing the agent directory name. Use `python -m google.adk.cli` rather than `adk` (see the Smart App Control note above):
 
 ```bash
-adk run test_bot     # interactive terminal chat with the agent
-adk web              # dev web UI; lists every agent package in the current directory
-adk api_server       # FastAPI server exposing all agents in the current directory
+python -m google.adk.cli create my_agent    # scaffold a new agent package
+python -m google.adk.cli run test_bot       # interactive terminal chat with the agent
+python -m google.adk.cli web                # dev web UI; lists every agent package in the current directory
+python -m google.adk.cli api_server         # FastAPI server exposing all agents in the current directory
 ```
 
 For a non-interactive smoke test, pipe a prompt in. Set UTF-8 output or printing some replies crashes with `UnicodeEncodeError` on the Windows console:
 
 ```bash
-echo "your question" | PYTHONIOENCODING=utf-8 .venv/Scripts/adk run tavily_search_agent
+echo "your question" | PYTHONIOENCODING=utf-8 .venv/Scripts/python -m google.adk.cli run tavily_search_agent
 ```
 
 ## Agent package structure
