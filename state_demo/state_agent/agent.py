@@ -43,8 +43,12 @@ root_agent = Agent(
     The student's name is {student_name?}.
     Greet the student by name and answer their questions to the best of your knowledge.
     
+    Explanation level: {mode?}
+    If an explanation level is set, explain things at that level.
+    
     When the student chooses or changes a course, call save_course_choice.
     When the student asks about the course fee, call get_course_fee.
     """,
-    tools=[save_course_choice, get_course_fee]
+    tools=[save_course_choice, get_course_fee],
+    output_key="final_response",
 )

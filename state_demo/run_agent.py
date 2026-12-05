@@ -48,7 +48,7 @@ def create_session():
 # ---------------------------------------------------------------
 # 4. Send one message to a session through the Runner
 # ---------------------------------------------------------------
-def ask(session_id: str, text: str):
+def ask(session_id: str, text: str, state_delta: dict | None = None):
     
     print(f"User: {text}")
     message = types.Content(role="user", 
@@ -57,7 +57,8 @@ def ask(session_id: str, text: str):
 
     for event in runner.run(user_id=USER_ID, 
                             session_id=session_id, 
-                            new_message=message
+                            new_message=message,
+                            state_delta=state_delta
                         ):
         if event.is_final_response():
             print(f"Agent: {event.content.parts[0].text}\n")
@@ -78,10 +79,13 @@ def show_state(session_id: str):
 print("=== Conversation 1 ===")
 chat_1 = create_session()
 # ask(chat_1.id, "Hi, what is my name?")
-ask(chat_1.id, "I want to take Agentic AI course")
-ask(chat_1.id, "What is the fee for this course?")
+# ask(chat_1.id, "I want to take Agentic AI course")
+# ask(chat_1.id, "What is the fee for this course?")
+
+ask(chat_1.id, "What is an AI agent?", state_delta={"mode": "beginner"})
+ask(chat_1.id, "What is an AI agent?", state_delta={"mode": "advanced"})
 show_state(chat_1.id)
 
-ask(chat_1.id, "I want to take Gen AI course")
-ask(chat_1.id, "What is the fee for this course?")
-show_state(chat_1.id)
+# ask(chat_1.id, "I want to take Gen AI course")
+# ask(chat_1.id, "What is the fee for this course?")
+# show_state(chat_1.id)

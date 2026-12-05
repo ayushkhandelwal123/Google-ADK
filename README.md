@@ -57,7 +57,9 @@ npm run dev
 - **`save_course_choice(course)`** stores the student's chosen course, lowercased, in `state["selected_course"]`. Choosing a different course overwrites it.
 - **`get_course_fee()`** takes no arguments from the model. It reads `selected_course` from state and looks up the fee in a hard-coded `COURSE_FEES` table (Agentic AI, Gen AI, Google ADK, Machine Learning). If no course is saved, or the name isn't in the table, it returns an error.
 
-`run_agent.py` creates a session with an `InMemorySessionService`, seeded with `state={"student_name": "Ayush"}`. In the session, the student picks Agentic AI and asks the fee, then switches to Gen AI and asks again. "This course" resolves through state, so the second answer is the Gen AI fee. After each fee question the script reads the session back with `get_session` and prints its state, so you can see `selected_course` change from `agentic ai` to `gen ai` while `student_name` stays the same.
+The script can also change state from outside the agent. `ask()` takes an optional `state_delta` dict and passes it to `runner.run(..., state_delta=...)`. ADK applies the delta to the session together with the user's message, before the agent runs, so the instruction already sees the new values on that turn. The instruction has a second optional placeholder, `Explanation level: {mode?}`, and `output_key="final_response"` saves each final reply to `state["final_response"]`.
+
+`run_agent.py` creates a session with an `InMemorySessionService`, seeded with `state={"student_name": "Ayush"}`. It asks "What is an AI agent?" twice, first with `state_delta={"mode": "beginner"}` and then with `{"mode": "advanced"}`, so the two answers are pitched at different levels. It then reads the session back with `get_session` and prints its state: `student_name`, `mode` (now `advanced`) and `final_response` (the latest reply). The course-choice conversation that exercises the tools is still in the script, commented out.
 
 ```bash
 python state_demo/run_agent.py
