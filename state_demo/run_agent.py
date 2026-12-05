@@ -38,7 +38,7 @@ def create_session():
     session = asyncio.run(
         session_service.create_session(app_name=APP_NAME, # session id is automatically generated
                                        user_id=USER_ID,
-                                    #    state={"student_name": "Ayush"}  # initial state
+                                       state={"student_name": "Ayush"}  # initial state
                                     )
     )
     print(f"State at creation: {session.state}")
@@ -63,10 +63,24 @@ def ask(session_id: str, text: str):
             print(f"Agent: {event.content.parts[0].text}\n")
 
 
+def show_state(session_id: str):
+    session = asyncio.run(session_service.get_session(app_name=APP_NAME,
+                                                      user_id=USER_ID,
+                                                      session_id=session_id
+                                                    )
+                        )
+    print(f"State: {session.state}\n")
+
+
 # ---------------------------------------------------------------
 # Demo
 # ---------------------------------------------------------------
 print("=== Conversation 1 ===")
 chat_1 = create_session()
-ask(chat_1.id, "Hi, what is my name?")  # no state yet -> doesn't know
-# ask(chat_1.id, "What is my name?")        # same session -> remembers
+# ask(chat_1.id, "Hi, what is my name?")
+ask(chat_1.id, "I want to take Agentic AI course")
+ask(chat_1.id, "What is the fee for this course?")
+
+ask(chat_1.id, "I want to take Gen AI course")
+ask(chat_1.id, "What is the fee for this course?")
+show_state(chat_1.id)

@@ -52,7 +52,12 @@ npm install        # first time only
 npm run dev
 ```
 
-`state_demo/` shows how session state feeds into an agent's instruction. `state_agent` (Gemini `gemini-3.5-flash`) has the instruction `The student's name is {student_name?}.`, and ADK fills in the placeholder from `session.state["student_name"]` on every turn. The trailing `?` makes the variable optional: when the key isn't in state, ADK inserts an empty string. Without the `?`, a missing key raises a "context variable not found" error. `run_agent.py` creates a session with an `InMemorySessionService` and asks the agent for the student's name. The session starts with empty state, so the agent doesn't know the name. To see it greet the student by name, uncomment `state={"student_name": "Ayush"}` in `create_session()`.
+`state_demo/` shows how session state feeds into an agent's instruction. `state_agent` (Gemini `gemini-3.5-flash`) has the instruction `The student's name is {student_name?}.`, and ADK fills in the placeholder from `session.state["student_name"]` on every turn. The trailing `?` makes the variable optional: when the key isn't in state, ADK inserts an empty string. Without the `?`, a missing key raises a "context variable not found" error. The agent also updates state from its tools. Any tool function with a `tool_context: ToolContext` parameter gets the session state as `tool_context.state`. ADK fills that parameter in itself and leaves it out of the schema sent to the model.
+
+- **`save_course_choice(course)`** stores the student's chosen course, lowercased, in `state["selected_course"]`. Choosing a different course overwrites it.
+- **`get_course_fee()`** takes no arguments from the model. It reads `selected_course` from state and looks up the fee in a hard-coded `COURSE_FEES` table (Agentic AI, Gen AI, Google ADK, Machine Learning). If no course is saved, or the name isn't in the table, it returns an error.
+
+`run_agent.py` creates a session with an `InMemorySessionService`, seeded with `state={"student_name": "Ayush"}`. In the session, the student picks Agentic AI and asks the fee, then switches to Gen AI and asks again. "This course" resolves through state, so the second answer is the Gen AI fee. At the end the script reads the session back with `get_session` and prints its state, which includes `student_name` and `selected_course`.
 
 ```bash
 python state_demo/run_agent.py
