@@ -52,6 +52,12 @@ npm install        # first time only
 npm run dev
 ```
 
+`state_demo/` shows how session state feeds into an agent's instruction. `state_agent` (Gemini `gemini-3.5-flash`) has the instruction `The student's name is {student_name?}.`, and ADK fills in the placeholder from `session.state["student_name"]` on every turn. The trailing `?` makes the variable optional: when the key isn't in state, ADK inserts an empty string. Without the `?`, a missing key raises a "context variable not found" error. `run_agent.py` creates a session with an `InMemorySessionService` and asks the agent for the student's name. The session starts with empty state, so the agent doesn't know the name. To see it greet the student by name, uncomment `state={"student_name": "Ayush"}` in `create_session()`.
+
+```bash
+python state_demo/run_agent.py
+```
+
 ## Setup
 
 Requires Python 3.13 (the version this was built and tested with). `mcp_agent` and `coding_agent` also need [Node.js](https://nodejs.org/) so that `npx` is available; the first run downloads the filesystem server from npm. `runner_chatbot_demo`'s frontend needs Node.js too.
@@ -81,7 +87,7 @@ cp tavily_search_agent/.env.example tavily_search_agent/.env
 |---|---|---|
 | `GROQ_API_KEY` | all Groq agents | https://console.groq.com/keys |
 | `TAVILY_API_KEY` | `tavily_search_agent`, `combined_agent` | https://app.tavily.com |
-| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `session_runner_demo`, `runner_chatbot_demo` | https://aistudio.google.com/apikey |
+| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo` | https://aistudio.google.com/apikey |
 | `GITHUB_PAT` (optional) | `coding_agent` | https://github.com/settings/tokens |
 
 Google Search and Gemini calls are billed to your Google AI Studio account. If they fail with `402 RESOURCE_EXHAUSTED`, the account's prepaid credits have run out.
