@@ -10,7 +10,13 @@ COURSE_FEES = {
 
 def save_course_choice(course: str, tool_context: ToolContext) -> dict:
     """Save the course the student wants to take.
-    Call this whenever the student chooses a course or changes their choice."""
+    Call this whenever the student chooses a course or changes their choice.
+
+    Args:
+        course: The course name, exactly one of "Agentic AI", "Gen AI",
+            "Google ADK" or "Machine Learning". Pass only the name, without
+            words like "course".
+    """
     tool_context.state["selected_course"] = course.lower()
     return {"status": "saved", "course": course}
 
