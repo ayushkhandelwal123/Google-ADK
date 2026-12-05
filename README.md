@@ -57,7 +57,7 @@ npm run dev
 - **`save_course_choice(course)`** stores the student's chosen course, lowercased, in `state["selected_course"]`. Choosing a different course overwrites it.
 - **`get_course_fee()`** takes no arguments from the model. It reads `selected_course` from state and looks up the fee in a hard-coded `COURSE_FEES` table (Agentic AI, Gen AI, Google ADK, Machine Learning). If no course is saved, or the name isn't in the table, it returns an error.
 
-`run_agent.py` creates a session with an `InMemorySessionService`, seeded with `state={"student_name": "Ayush"}`. In the session, the student picks Agentic AI and asks the fee, then switches to Gen AI and asks again. "This course" resolves through state, so the second answer is the Gen AI fee. At the end the script reads the session back with `get_session` and prints its state, which includes `student_name` and `selected_course`.
+`run_agent.py` creates a session with an `InMemorySessionService`, seeded with `state={"student_name": "Ayush"}`. In the session, the student picks Agentic AI and asks the fee, then switches to Gen AI and asks again. "This course" resolves through state, so the second answer is the Gen AI fee. After each fee question the script reads the session back with `get_session` and prints its state, so you can see `selected_course` change from `agentic ai` to `gen ai` while `student_name` stays the same.
 
 ```bash
 python state_demo/run_agent.py

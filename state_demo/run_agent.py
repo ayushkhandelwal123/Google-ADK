@@ -80,6 +80,7 @@ chat_1 = create_session()
 # ask(chat_1.id, "Hi, what is my name?")
 ask(chat_1.id, "I want to take Agentic AI course")
 ask(chat_1.id, "What is the fee for this course?")
+show_state(chat_1.id)
 
 ask(chat_1.id, "I want to take Gen AI course")
 ask(chat_1.id, "What is the fee for this course?")
