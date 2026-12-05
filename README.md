@@ -14,6 +14,7 @@ A collection of small agents built with Google's [Agent Development Kit (ADK)](h
 | `mcp_agent` | Gemini `gemini-3.5-flash` | filesystem MCP server, `google_search` | Reads, writes, edits and organises files in `mcp_agent/files/`, and can research topics with Google Search and save the results there |
 | `coding_agent` | Gemini `gemini-3.5-flash` | filesystem MCP server, local shell MCP server, GitHub MCP server (optional) | Builds and fixes small Python projects in `coding_agent/workspace/`: edits files, runs tests, runs the app, and can push code and open pull requests on GitHub |
 | `structured_output_agent` | Gemini `gemini-3.5-flash` | none | Turns a customer support message into a structured ticket (category, priority, sentiment, summary, action items) using a Pydantic output schema |
+| `restaurant_agent` | Gemini `gemini-3.5-flash` | `set_preferences`, `show_menu`, `add_to_order`, `remove_from_order`, `place_order` | Takes food orders for the Spice Garden restaurant, keeping the menu, each customer's preferences and the current order in app, user and session state |
 
 All Groq agents share `common/retry_llm_client.py`, which retries rate-limit (HTTP 429) errors with exponential backoff and jitter, and they hide gpt-oss's reasoning text from replies.
 
@@ -27,6 +28,27 @@ All Groq agents share `common/retry_llm_client.py`, which retries rate-limit (HT
 Shell commands also need your approval, except `pytest`, `git status`, `git diff` and `git log`. Starting a server always needs approval.
 
 `structured_output_agent` shows how to get typed output from a model. It passes a Pydantic model (`SupportTicket`) as the agent's `output_schema`, so the model must reply with JSON matching it, and ADK validates the reply. `output_key="ticket"` also saves the result to session state for other agents or code to read. The `Field(description=...)` text on each field is sent to the model, so it guides the answer as much as the types do.
+
+`restaurant_agent` shows the three scopes of session state. ADK picks the scope from the key's prefix:
+
+| Scope | Shared by | Keys | Set by |
+|---|---|---|---|
+| `app:` | every user and session of the app | `app:restaurant_name`, `app:currency`, `app:menu` (4 veg and 4 non-veg Indian dishes, priced in INR) | `init_app_state`, a `before_agent_callback` that seeds the keys when they are missing |
+| `user:` | all sessions of one user | `user:name`, `user:diet` (`veg` or `non-veg`), `user:spice_level` (`mild`, `medium` or `hot`), `user:order_history` | `set_preferences`; `place_order` adds each placed order to the history |
+| no prefix | the current session only | `current_order` (the cart) | `add_to_order` and `remove_from_order`; `place_order` empties it |
+
+The instruction reads these keys through placeholders such as `{app:restaurant_name}` and `{user:diet?}`, so the agent greets returning customers by name and knows their preferences and past orders. `show_menu` shows a veg customer only the veg dishes. If a veg customer orders a non-veg dish, `add_to_order` doesn't add it but returns a warning. The agent passes the warning on, and if the customer still wants the dish, calls `add_to_order` again with `confirmed_non_veg=True`. The customer's saved diet doesn't change. The agent reads the order back and waits for confirmation before calling `place_order`. The tools build new lists rather than changing stored ones in place, because ADK only records a state change when a key is assigned.
+
+`restaurant_agent/run_agent.py` runs three conversations through one `InMemorySessionService` and prints each tool call and the state grouped by scope:
+1. Customer `ayush` sets his preferences, orders, gets a warning about Butter Chicken and adds it anyway, then places the order.
+2. In a new session for `ayush`, the agent remembers his name, preferences and last order, but the cart starts empty.
+3. Customer `priya` sees the shared menu but none of Ayush's state.
+
+```bash
+python restaurant_agent/run_agent.py
+```
+
+To try it in `adk web` instead, pick `restaurant_agent` and watch the **State** tab. Click **New Session** to check that `user:` state carries over, and change the **User ID** field to check that only `app:` state is shared. `adk web` keeps sessions in `restaurant_agent/.adk/session.db`, so `user:` and `app:` state survive restarts. Delete that file to start fresh, or to pick up changes to `MENU`, which the callback only seeds when `app:menu` is missing.
 
 ## Demos
 
@@ -94,7 +116,7 @@ cp tavily_search_agent/.env.example tavily_search_agent/.env
 |---|---|---|
 | `GROQ_API_KEY` | all Groq agents | https://console.groq.com/keys |
 | `TAVILY_API_KEY` | `tavily_search_agent`, `combined_agent` | https://app.tavily.com |
-| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo` | https://aistudio.google.com/apikey |
+| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `restaurant_agent`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo` | https://aistudio.google.com/apikey |
 | `GITHUB_PAT` (optional) | `coding_agent` | https://github.com/settings/tokens |
 
 Google Search and Gemini calls are billed to your Google AI Studio account. If they fail with `402 RESOURCE_EXHAUSTED`, the account's prepaid credits have run out.
