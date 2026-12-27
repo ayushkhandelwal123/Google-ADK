@@ -8,9 +8,9 @@ Run each one twice. In-memory starts blank every time; SQLite remembers the
 previous run, because its memories are stored in memory_demo/memory.db. Delete
 that file to start fresh.
 
-1. ayush asks about his last order. Found only if an earlier run saved it.
-2. ayush chats and orders. The script then saves the conversation to memory.
-3. ayush, in a new session, asks about things from conversation 2.
+1. rahul asks about his last order. Found only if an earlier run saved it.
+2. rahul chats and orders. The script then saves the conversation to memory.
+3. rahul, in a new session, asks about things from conversation 2.
 4. priya asks the same. Memory is kept per user, so nothing is found.
 """
 
@@ -139,31 +139,31 @@ def search(user_id: str, query: str) -> None:
 
 print(f"Memory service: {type(memory_service).__name__}\n")
 
-print("=== 1. ayush, before this run has saved anything ===")
-ayush_1 = create_session("ayush")
-ask("ayush", ayush_1, "Hi, it's Ayush. What did I order last time?")
+print("=== 1. rahul, before this run has saved anything ===")
+rahul_1 = create_session("rahul")
+ask("rahul", rahul_1, "Hi, it's Rahul. What did I order last time?")
 
-print("=== 2. ayush, a conversation worth remembering ===")
-ayush_2 = create_session("ayush")
-ask("ayush", ayush_2, "Hi, I'm Ayush. I'm vegetarian and I like medium spice.")
+print("=== 2. rahul, a conversation worth remembering ===")
+rahul_2 = create_session("rahul")
+ask("rahul", rahul_2, "Hi, I'm Rahul. I'm vegetarian and I like medium spice.")
 ask(
-    "ayush",
-    ayush_2,
+    "rahul",
+    rahul_2,
     "By the way, my daughter's birthday is on Friday and she loves dosa. "
     "Also, the Veg Biryani I had here once was too oily for me.",
 )
-ask("ayush", ayush_2, "Add 2 Paneer Butter Masala and 1 Dal Makhani. That's all.")
-ask("ayush", ayush_2, "Yes, that's correct. Place the order.")
+ask("rahul", rahul_2, "Add 2 Paneer Butter Masala and 1 Dal Makhani. That's all.")
+ask("rahul", rahul_2, "Yes, that's correct. Place the order.")
 
-search("ayush", "birthday")  # this conversation is not in memory yet
-save_to_memory("ayush", ayush_2)
-search("ayush", "birthday")  # now it is
+search("rahul", "birthday")  # this conversation is not in memory yet
+save_to_memory("rahul", rahul_2)
+search("rahul", "birthday")  # now it is
 
-print("=== 3. ayush, a new session ===")
-ayush_3 = create_session("ayush")
-ask("ayush", ayush_3, "Hi again! What did I order last time?")
-ask("ayush", ayush_3, "What did I tell you about my daughter? Suggest a dish for her.")
-ask("ayush", ayush_3, "Was there a dish I told you I didn't enjoy?")
+print("=== 3. rahul, a new session ===")
+rahul_3 = create_session("rahul")
+ask("rahul", rahul_3, "Hi again! What did I order last time?")
+ask("rahul", rahul_3, "What did I tell you about my daughter? Suggest a dish for her.")
+ask("rahul", rahul_3, "Was there a dish I told you I didn't enjoy?")
 
 print("=== 4. priya, a different user ===")
 priya_1 = create_session("priya")

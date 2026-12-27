@@ -109,7 +109,7 @@ python memory_demo/run_agent.py
 python memory_demo/run_agent.py --memory sqlite
 ```
 
-1. `ayush` asks what he ordered last time. Nothing is found, unless an earlier SQLite run saved it.
+1. `rahul` asks what he ordered last time. Nothing is found, unless an earlier SQLite run saved it.
 2. In a new session he mentions his daughter's birthday and a dish he found too oily, then places an order. The script searches memory for "birthday", saves the conversation with `memory_service.add_session_to_memory(session)`, and searches again to show that it is now included. ADK never saves a conversation to memory unless your code asks it to.
 3. In another new session, the agent uses `load_memory` to recall the order, the birthday and the oily dish.
 4. `priya` asks about her last order and gets nothing, because memory is kept per user.
@@ -122,7 +122,7 @@ To use the agent in `adk web`, pass `memory_demo` as the folder (`adk web` lists
 adk web memory_demo --memory_service_uri sqlite:///memory_demo/memory.db
 ```
 
-Pick `memory_agent` and set the **User ID** to `ayush` to search what the script saved; any other user has their own memory. Order something, click **New Session** and ask what you ordered last time. Here the agent's `after_agent_callback`, `save_to_memory`, saves the conversation after every reply. `run_agent.py` turns this callback off so that it can show the save as a separate step.
+Pick `memory_agent` and set the **User ID** to `rahul` to search what the script saved; any other user has their own memory. Order something, click **New Session** and ask what you ordered last time. Here the agent's `after_agent_callback`, `save_to_memory`, saves the conversation after every reply. `run_agent.py` turns this callback off so that it can show the save as a separate step.
 
 Pass `--memory_service_uri` every time you start `adk web`, and run the command from the repository root, because the database path is relative to the current folder. Without the option, `adk web` keeps memory only in its own process: the agent recalls earlier chats until you restart the server, then finds nothing. This is easy to miss, because sessions are stored on disk either way, so old chats, name and diet are still there after a restart. To add a chat from such a run to `memory.db`, restart with the option, open that session and send any message; the callback saves the whole session.
 
