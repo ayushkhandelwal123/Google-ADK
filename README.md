@@ -15,6 +15,7 @@ A collection of small agents built with Google's [Agent Development Kit (ADK)](h
 | `coding_agent` | Gemini `gemini-3.5-flash` | filesystem MCP server, local shell MCP server, GitHub MCP server (optional) | Builds and fixes small Python projects in `coding_agent/workspace/`: edits files, runs tests, runs the app, and can push code and open pull requests on GitHub |
 | `structured_output_agent` | Gemini `gemini-3.5-flash` | none | Turns a customer support message into a structured ticket (category, priority, sentiment, summary, action items) using a Pydantic output schema |
 | `restaurant_agent` | Gemini `gemini-3.5-flash` | `set_preferences`, `show_menu`, `add_to_order`, `remove_from_order`, `place_order` | Takes food orders for the Spice Garden restaurant, keeping the menu, each customer's preferences and the current order in app, user and session state |
+| `callbacks_demo` | Gemini `gemini-3.5-flash` | `divide` | Divides numbers, and shows the 8 ADK callbacks at work |
 
 All Groq agents share `common/retry_llm_client.py`, which retries rate-limit (HTTP 429) errors with exponential backoff and jitter, and they hide gpt-oss's reasoning text from replies.
 
@@ -49,6 +50,19 @@ python restaurant_agent/run_agent.py
 ```
 
 To try it in `adk web` instead, pick `restaurant_agent` and watch the **State** tab. Click **New Session** to check that `user:` state carries over, and change the **User ID** field to check that only `app:` state is shared. `adk web` keeps sessions in `restaurant_agent/.adk/session.db`, so `user:` and `app:` state survive restarts. Delete that file to start fresh, or to pick up changes to `MENU`, which the callback only seeds when `app:menu` is missing.
+
+`callbacks_demo` shows the 8 callbacks an ADK agent supports. Each one prints a line to the terminal when it runs and does one small job. Returning `None` from a callback carries on as normal; returning a value has the effect below.
+
+| Callback | Runs | Returning a value | In this demo | Try |
+|---|---|---|---|---|
+| `before_agent` | before the agent starts | skips the agent | answers "bye" without the model | `bye` |
+| `after_agent` | after the agent finishes | adds an extra message | asks for a rating | `Thanks` |
+| `before_model` | before each model call | skips the model call | blocks messages about passwords | `What is my password?` |
+| `after_model` | after each model call | replaces the response | hides email addresses | `Repeat this: mail me at a@test.com` |
+| `on_model_error` | when a model call fails | replaces the error | replies with an apology | `simulate model error` |
+| `before_tool` | before each tool call | skips the tool | rejects numbers over 1,000,000 | `Divide 5000000 by 2` |
+| `after_tool` | after each tool call | replaces the result | rounds to 2 decimal places | `Divide 10 by 3` |
+| `on_tool_error` | when a tool raises an exception | replaces the error | tells the model what went wrong | `Divide 10 by 0` |
 
 ## Demos
 
@@ -161,7 +175,7 @@ cp tavily_search_agent/.env.example tavily_search_agent/.env
 |---|---|---|
 | `GROQ_API_KEY` | all Groq agents | https://console.groq.com/keys |
 | `TAVILY_API_KEY` | `tavily_search_agent`, `combined_agent` | https://app.tavily.com |
-| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `restaurant_agent`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo`, `memory_demo` | https://aistudio.google.com/apikey |
+| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `restaurant_agent`, `callbacks_demo`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo`, `memory_demo` | https://aistudio.google.com/apikey |
 | `GITHUB_PAT` (optional) | `coding_agent` | https://github.com/settings/tokens |
 
 Google Search and Gemini calls are billed to your Google AI Studio account. If they fail with `402 RESOURCE_EXHAUSTED`, the account's prepaid credits have run out.
