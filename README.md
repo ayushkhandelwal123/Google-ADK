@@ -87,6 +87,51 @@ The script can also change state from outside the agent. `ask()` takes an option
 python state_demo/run_agent.py
 ```
 
+`memory_demo/` takes the restaurant agent further with long-term memory. State holds facts under keys chosen in advance; memory is a searchable archive of past conversations, so the agent can recall things that no key was designed for. `memory_agent` (Gemini `gemini-3.5-flash`) has the same menu and ordering tools as `restaurant_agent`, but splits what it remembers:
+
+| Kept in | What | How the agent gets it |
+|---|---|---|
+| State | menu, name, diet, spice level, cart | instruction placeholders and tools, on every turn |
+| Memory | past orders, and anything else the customer said | ADK's built-in `load_memory` tool, when the model decides to search |
+
+`run_agent.py` runs the same conversations on either of two memory services:
+
+| | `InMemoryMemoryService` | `SqliteMemoryService` |
+|---|---|---|
+| Flag | `--memory inmemory` (default) | `--memory sqlite` |
+| Stored in | the Python process | `memory_demo/memory.db` (not committed) |
+| Survives a restart | no | yes |
+| Results per search | up to 10 | up to 50 by default |
+| Search | keyword | keyword (SQLite FTS5 when available) |
+
+```bash
+python memory_demo/run_agent.py
+python memory_demo/run_agent.py --memory sqlite
+```
+
+1. `ayush` asks what he ordered last time. Nothing is found, unless an earlier SQLite run saved it.
+2. In a new session he mentions his daughter's birthday and a dish he found too oily, then places an order. The script searches memory for "birthday", saves the conversation with `memory_service.add_session_to_memory(session)`, and searches again to show that it is now included. ADK never saves a conversation to memory unless your code asks it to.
+3. In another new session, the agent uses `load_memory` to recall the order, the birthday and the oily dish.
+4. `priya` asks about her last order and gets nothing, because memory is kept per user.
+
+Run each mode twice to see the difference: the second SQLite run answers the first question from the previous run. Delete `memory_demo/memory.db` to start fresh.
+
+To use the agent in `adk web`, pass `memory_demo` as the folder (`adk web` lists only agents directly inside it) and point it at the same database:
+
+```bash
+adk web memory_demo --memory_service_uri sqlite:///memory_demo/memory.db
+```
+
+Pick `memory_agent` and set the **User ID** to `ayush` to search what the script saved; any other user has their own memory. Order something, click **New Session** and ask what you ordered last time. Here the agent's `after_agent_callback`, `save_to_memory`, saves the conversation after every reply. `run_agent.py` turns this callback off so that it can show the save as a separate step.
+
+Pass `--memory_service_uri` every time you start `adk web`, and run the command from the repository root, because the database path is relative to the current folder. Without the option, `adk web` keeps memory only in its own process: the agent recalls earlier chats until you restart the server, then finds nothing. This is easy to miss, because sessions are stored on disk either way, so old chats, name and diet are still there after a restart. To add a chat from such a run to `memory.db`, restart with the option, open that session and send any message; the callback saves the whole session.
+
+Some limits to know about:
+- Both services match exact words, not meaning, so a search for "child" doesn't find "daughter". The agent's instruction tells it to search for words likely to appear in the conversation.
+- Only message text is searchable, not tool results. Past orders are found because the agent repeats them in its replies.
+- The script always keeps sessions in memory, so name, diet and spice level reset when it restarts, even with `--memory sqlite`. `adk web` stores sessions on disk, so they are kept there.
+- In `adk web` the current conversation is saved too, so a search can also return messages from it.
+
 ## Setup
 
 Requires Python 3.13 (the version this was built and tested with). `mcp_agent` and `coding_agent` also need [Node.js](https://nodejs.org/) so that `npx` is available; the first run downloads the filesystem server from npm. `runner_chatbot_demo`'s frontend needs Node.js too.
@@ -116,7 +161,7 @@ cp tavily_search_agent/.env.example tavily_search_agent/.env
 |---|---|---|
 | `GROQ_API_KEY` | all Groq agents | https://console.groq.com/keys |
 | `TAVILY_API_KEY` | `tavily_search_agent`, `combined_agent` | https://app.tavily.com |
-| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `restaurant_agent`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo` | https://aistudio.google.com/apikey |
+| `GOOGLE_API_KEY` | `google_agent`, `mcp_agent`, `coding_agent`, `structured_output_agent`, `restaurant_agent`, `session_runner_demo`, `runner_chatbot_demo`, `state_demo`, `memory_demo` | https://aistudio.google.com/apikey |
 | `GITHUB_PAT` (optional) | `coding_agent` | https://github.com/settings/tokens |
 
 Google Search and Gemini calls are billed to your Google AI Studio account. If they fail with `402 RESOURCE_EXHAUSTED`, the account's prepaid credits have run out.
